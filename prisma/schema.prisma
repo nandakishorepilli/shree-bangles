@@ -1,9 +1,9 @@
 // Database schema for Shree Bangles.
 //
 // Design notes for future maintainers / coding agents:
-// - SQLite is used for easy local development. Swapping to Postgres later
-//   only requires changing `provider` + `DATABASE_URL` — the models below
-//   are written to be portable (no SQLite-only features are used).
+// - PostgreSQL (Supabase) is the production database. DATABASE_URL is the
+//   pooled connection used at runtime; DIRECT_URL is the direct connection
+//   used by Prisma migrations.
 // - Category and Product.status are retained for compatibility with existing
 //   SQLite data. New admin products are automatically public and categories
 //   are assigned internally; legacy HIDDEN products remain hidden.
@@ -17,8 +17,9 @@ generator client {
 }
 
 datasource db {
-  provider = "sqlite"
-  url      = env("DATABASE_URL")
+  provider = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
 }
 
 model Admin {
@@ -46,8 +47,8 @@ model Product {
   price        Float
   salePrice    Float?
   stock        Int           @default(0)
-  // SQLite has no native enum support. Keep the documented status values in
-  // application validation/types, while persisting them as strings.
+  // Status values are validated in application code and persisted as strings
+  // for compatibility with migrated SQLite data.
   status       String        @default("DRAFT")
   isFeatured   Boolean       @default(false)
   isNewArrival Boolean       @default(false)
@@ -97,7 +98,7 @@ model Order {
   state        String
   pincode      String
   totalAmount  Float
-  // SQLite has no native enum support; see src/lib/status.ts.
+  // See src/lib/status.ts for validated status values.
   status       String      @default("PENDING")
   items        OrderItem[]
   createdAt    DateTime    @default(now())

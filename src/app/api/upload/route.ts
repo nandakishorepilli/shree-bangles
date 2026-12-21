@@ -3,6 +3,7 @@ import { requireAdmin } from "@/lib/apiAuth";
 import { mkdir, stat, writeFile } from "fs/promises";
 import crypto from "crypto";
 import { getUploadsDirectory } from "@/lib/uploadStorage";
+import { isCloudinaryConfigured, uploadImageToCloudinary } from "@/lib/cloudinary";
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024;
 
@@ -19,11 +20,11 @@ function safeStorageError(error: unknown, requestId: string) {
   if (code === "EROFS") return `The configured upload storage is read-only. Reference: ${requestId}`;
   if (code === "ENOSPC") return `The configured upload storage is full. Reference: ${requestId}`;
   if (code === "ENOENT") return `The configured upload storage path is unavailable. Reference: ${requestId}`;
-  return `The server could not store the image. Check Railway logs with reference: ${requestId}`;
+  return `The server could not store the image. Check server logs with reference: ${requestId}`;
 }
 
 // POST /api/upload accepts multipart/form-data with a single "file" field.
-// In production UPLOADS_DIR must point inside a mounted Railway Volume.
+// Production uploads go to Cloudinary. Local disk is a development fallback only.
 export const runtime = "nodejs";
 
 export async function POST(request: NextRequest) {
@@ -54,6 +55,16 @@ export async function POST(request: NextRequest) {
     const extension = getImageExtension(buffer);
     if (!extension) return NextResponse.json({ error: "Only JPEG, PNG, and WebP images are supported" }, { status: 400 });
 
+    const filename = `${crypto.randomUUID()}${extension}`;
+    if (isCloudinaryConfigured()) {
+      stage = "upload image to Cloudinary";
+      const uploaded = await uploadImageToCloudinary(buffer, filename);
+      return NextResponse.json({ url: uploaded.url }, { status: 201 });
+    }
+    if (process.env.NODE_ENV === "production") {
+      throw new Error("Cloudinary is not configured for production image uploads");
+    }
+
     stage = "resolve upload directory";
     const uploadsDir = getUploadsDirectory();
     console.info("Image upload storage resolved", { requestId, uploadsDir, byteLength: buffer.length, extension });
@@ -63,7 +74,6 @@ export async function POST(request: NextRequest) {
     if (!(await stat(uploadsDir)).isDirectory()) throw new Error("Configured upload path is not a directory");
     console.info("Image upload directory ready", { requestId, uploadsDir });
 
-    const filename = `${crypto.randomUUID()}${extension}`;
     const imagePath = `${uploadsDir}/${filename}`;
     stage = "write image file";
     await writeFile(imagePath, buffer, { flag: "wx" });

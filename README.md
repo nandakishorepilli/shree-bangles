@@ -1,7 +1,7 @@
 # Shree Bangles — Handmade Indian Bangle Boutique
 
 A private online storefront and admin dashboard for a handmade Indian bangle
-business, built with Next.js (App Router), TypeScript, Prisma, and SQLite.
+business, built with Next.js (App Router), TypeScript, Prisma, Supabase PostgreSQL, and Cloudinary.
 
 For a full architectural overview, database schema, current status, and
 what's left to build, see **[PROJECT_CONTEXT.md](./PROJECT_CONTEXT.md)** —
@@ -39,19 +39,26 @@ The admin dashboard is at `http://localhost:3000/admin` (there is
 intentionally no link to it in the public navigation) — sign in with the
 `ADMIN_EMAIL` / `ADMIN_PASSWORD` you set in `.env`.
 
-## Railway deployment with SQLite
+## Vercel + Supabase + Cloudinary deployment
 
-Mount a Railway Volume at `/app/data` and set the Railway `DATABASE_URL`
-variable to `file:/app/data/shree-bangles.db`, plus `UPLOADS_DIR` to
-`/app/data/uploads`. Product images are stored in that persistent directory
-and served through stable `/api/uploads/:filename` URLs. This value stays
-environment-specific: local development continues to use the `DATABASE_URL`
-in `.env`; production deliberately refuses to use the app filesystem for
-uploads.
+Set the variables in `.env.example` in Vercel (Production and Preview):
+Supabase pooled `DATABASE_URL`, direct `DIRECT_URL`, Cloudinary credentials,
+`SESSION_SECRET`, and the WhatsApp number. Vercel build runs
+`prisma generate && next build` (see `vercel.json`).
 
-For a new, empty volume, run `npm run db:push` and then `npm run db:seed` once
-as deliberate initialization steps. The normal build and application start do
-not seed or overwrite the database.
+Before first deployment, create the clean Supabase schema and first admin:
+
+```bash
+npx prisma migrate deploy
+ADMIN_EMAIL=owner@example.com ADMIN_PASSWORD='<strong-password>' npm run db:seed
+npm run check:migration
+```
+
+Seed creates only the admin account and starter categories — no placeholder
+products. The owner then adds fresh products, Kundan designs, Instagram posts
+and Cloudinary images through the admin panel. Historical Railway products
+and uploads are intentionally not migrated. New admin uploads go directly to
+Cloudinary; Vercel local disk is not used in production.
 
 ## Useful scripts
 
@@ -60,8 +67,8 @@ not seed or overwrite the database.
 | `npm run dev`        | Start the dev server                               |
 | `npm run build`      | Production build                                   |
 | `npm run start`      | Run the production build                           |
-| `npm run db:push`    | Sync `prisma/schema.prisma` to the SQLite database  |
-| `npm run db:seed`    | Seed admin user and placeholder products            |
+| `npm run db:push`    | Sync `prisma/schema.prisma` to PostgreSQL (dev only)  |
+| `npm run db:seed`    | Seed admin user and starter categories (clean DB)            |
 | `npm run db:studio`  | Open Prisma Studio to browse/edit data visually     |
 
 ## Verifying it works

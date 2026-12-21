@@ -1,8 +1,8 @@
 import path from "path";
 
 /**
- * Product files must live on a Railway Volume in production. The application
- * bundle (including `public/`) is replaced on deploy and is not durable.
+ * Legacy local uploads only. Production images must live in Cloudinary;
+ * Vercel filesystem storage is ephemeral.
  */
 export function getUploadsDirectory() {
   const configuredDirectory = process.env.UPLOADS_DIR;
@@ -10,7 +10,7 @@ export function getUploadsDirectory() {
   if (configuredDirectory) return path.resolve(configuredDirectory);
 
   if (process.env.NODE_ENV === "production") {
-    throw new Error("UPLOADS_DIR is not configured. Set it to a mounted persistent volume path, for example /app/data/uploads.");
+    throw new Error("UPLOADS_DIR is not configured. Configure Cloudinary for production uploads.");
   }
 
   // Local development remains convenient, but this fallback is deliberately

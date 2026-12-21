@@ -49,7 +49,7 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     console.error("Product creation failed", error);
     return NextResponse.json(
-      { error: "Could not save product because the database is unavailable or misconfigured. Check Railway DATABASE_URL and the mounted volume." },
+      { error: "Could not save product because the database is unavailable or misconfigured. Check DATABASE_URL and database connectivity." },
       { status: 500 }
     );
   }
