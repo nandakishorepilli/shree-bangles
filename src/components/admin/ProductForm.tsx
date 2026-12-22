@@ -117,9 +117,14 @@ export function ProductForm({ initialProduct }: Props) {
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
-    const incompleteUpload = images.find((image) => image.state !== "uploaded" || !image.url);
-    if (incompleteUpload) {
-      setSubmitError(incompleteUpload.uploadError ? "Retry or remove the image whose upload failed before creating this product." : "Please wait for image uploads to finish before creating this product.");
+    const uploadingImage = images.find((image) => image.state === "uploading");
+    if (uploadingImage) {
+      setSubmitError("Please wait for image uploads to finish before creating this product.");
+      return;
+    }
+    const uploadedImages = images.filter((image) => image.state === "uploaded" && image.url);
+    if (images.length > 0 && uploadedImages.length === 0) {
+      setSubmitError("Retry or remove the image whose upload failed before creating this product.");
       return;
     }
     setSubmitting(true);
@@ -127,7 +132,7 @@ export function ProductForm({ initialProduct }: Props) {
     const payload = {
       name, description, price: Number(price), salePrice: salePrice ? Number(salePrice) : null, stock: Number(stock),
       status, isFeatured, isNewArrival, isBestseller,
-      images: images.map(({ url, altText }) => ({ url: url!, altText })),
+      images: uploadedImages.map(({ url, altText }) => ({ url: url!, altText })),
       variants: variants.filter((variant) => variant.color || variant.size)
     };
     try {
@@ -166,6 +171,7 @@ export function ProductForm({ initialProduct }: Props) {
       {images.filter((image) => image.state === "failed").map((image) => <p key={`${image.id}-error`} className="mt-1 text-xs text-red-600">Image upload failed: {image.uploadError}</p>)}
     </Field>
     <Field label="Colour variants (optional)"><div className="space-y-2">{variants.map((variant, index) => <div key={index} className="flex items-center gap-2"><input placeholder="Color" value={variant.color ?? ""} onChange={(event) => updateVariant(index, { color: event.target.value })} className="input" /><input type="number" min={0} placeholder="Stock" value={variant.stock} onChange={(event) => updateVariant(index, { stock: Number(event.target.value) })} className="input w-24" /><button type="button" onClick={() => removeVariant(index)} className="text-red-500">Remove</button></div>)}<button type="button" onClick={addVariant} className="text-sm text-blush-600 hover:underline">+ Add Colour Variant</button></div></Field>
+    {submitError && <p className="rounded-lg bg-red-50 p-3 text-sm text-red-600">{submitError}</p>}
     <button type="submit" disabled={submitting || uploading} className="rounded-full bg-blush-600 px-8 py-3 font-medium text-white hover:bg-blush-700 disabled:opacity-60">{submitting ? "Saving..." : isEditing ? "Save Changes" : "Create Product"}</button>
     <style jsx global>{`.input { width: 100%; border: 1px solid #f6cdd6; border-radius: 0.5rem; padding: 0.5rem 0.75rem; } .input:focus { outline: none; border-color: #d85575; }`}</style>
   </form>;
