@@ -48,14 +48,14 @@ export function ProductForm({ initialProduct }: Props) {
     if (data && typeof data === "object" && "error" in data) {
       const error = (data as { error?: unknown }).error;
       if (typeof error === "string") return error;
-      if (error && typeof error === "object" && "formErrors" in error) {
-        const formErrors = (error as { formErrors?: unknown }).formErrors;
-        if (Array.isArray(formErrors) && formErrors.every((value) => typeof value === "string")) return formErrors.join(", ");
+      if (error && typeof error === "object") {
         const fieldErrors = (error as { fieldErrors?: unknown }).fieldErrors;
         if (fieldErrors && typeof fieldErrors === "object") {
           const messages = Object.values(fieldErrors).flat().filter((value): value is string => typeof value === "string");
           if (messages.length) return messages.join(", ");
         }
+        const formErrors = (error as { formErrors?: unknown }).formErrors;
+        if (Array.isArray(formErrors) && formErrors.length) return formErrors.join(", ");
       }
     }
     return fallback;
