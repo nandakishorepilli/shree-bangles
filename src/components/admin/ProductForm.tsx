@@ -73,7 +73,7 @@ export function ProductForm({ initialProduct }: Props) {
         throw new Error("Upload succeeded but the server did not return an image URL");
       }
       const url = (data as { url: string }).url;
-      if (!url.startsWith("/api/uploads/")) throw new Error("Upload returned an invalid image URL");
+      if (!url.startsWith("/api/uploads/") && !url.startsWith("https://res.cloudinary.com/")) throw new Error("Upload returned an invalid image URL");
       setImages((previous) => previous.map((image) => {
         if (image.id !== id) return image;
         if (image.previewUrl.startsWith("blob:")) {
