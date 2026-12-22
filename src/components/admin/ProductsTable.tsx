@@ -9,6 +9,7 @@ import type { ProductWithRelations } from "@/types";
 export function ProductsTable({ products }: { products: ProductWithRelations[] }) {
   const router = useRouter();
   const [pendingId, setPendingId] = useState<string | null>(null);
+  const [confirmId, setConfirmId] = useState<string | null>(null);
 
   async function handleStockChange(id: string, stock: number) {
     setPendingId(id);
@@ -21,8 +22,9 @@ export function ProductsTable({ products }: { products: ProductWithRelations[] }
     router.refresh();
   }
 
-  async function handleDelete(id: string, name: string) {
-    if (!confirm(`Delete "${name}"? This cannot be undone.`)) return;
+  async function handleDelete(id: string) {
+    if (confirmId !== id) { setConfirmId(id); return; }
+    setConfirmId(null);
     setPendingId(id);
     await fetch(`/api/products/${id}`, { method: "DELETE" });
     setPendingId(null);
@@ -77,8 +79,8 @@ export function ProductsTable({ products }: { products: ProductWithRelations[] }
                 <Link href={`/admin/products/${product.id}/edit`} className="mr-3 text-blush-600 hover:underline">
                   Edit
                 </Link>
-                <button onClick={() => handleDelete(product.id, product.name)} className="text-red-500 hover:underline">
-                  Delete
+                <button onClick={() => handleDelete(product.id)} className="text-red-500 hover:underline">
+                  {confirmId === product.id ? "Confirm delete?" : "Delete"}
                 </button>
               </td>
             </tr>
